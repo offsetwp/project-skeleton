@@ -1,0 +1,21 @@
+# `cp public/.htaccess.example public/.htaccess`, on Apache: Caddy and nginx have rules of
+# their own. Each environment keeps its own copy, which git ignores. The rules of one
+# environment, such as the redirects of production, go above the WordPress block, whose last
+# rule sends every request that matches no file or folder to index.php. WordPress writes
+# that block again, between its markers only, whenever it flushes its rewrite rules.
+
+# BEGIN WordPress
+# The directives (lines) between "BEGIN WordPress" and "END WordPress" are
+# dynamically generated, and should only be modified via WordPress filters.
+# Any changes to the directives between these markers will be overwritten.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+</IfModule>
+
+# END WordPress

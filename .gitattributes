@@ -1,0 +1,6 @@
+# Packagist serves the archive GitHub builds from a tag, and composer create-project
+# unpacks it. What is listed here stays out of that archive: it belongs to the skeleton's
+# repository, not to the projects created from it.
+/.gitattributes export-ignore
+/.github export-ignore
+/LICENSE export-ignore

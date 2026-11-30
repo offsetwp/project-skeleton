@@ -1,0 +1,35 @@
+# OS and IDE files
+.DS_Store
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.log
+
+# Personal files, never versioned
+.env
+/public/.htaccess
+auth.json
+.htpasswd
+
+# Dependencies and artefacts
+/vendor/
+/var/
+node_modules/
+
+# WordPress: Composer installs the core and the extensions
+/public/wp/
+/public/app/plugins/
+/public/app/mu-plugins/*
+!/public/app/mu-plugins/app.php
+/public/app/themes/*
+# Without this folder, WP_DEBUG prints a notice on every request, even with no theme.
+!/public/app/themes/.gitkeep
+# A theme of the project's own is versioned: un-ignore it by name.
+# !/public/app/themes/my-theme/
+
+# WordPress: what it writes at runtime
+/public/app/uploads/
+/public/app/languages/
+/public/app/upgrade/
+/public/app/cache/

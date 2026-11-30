@@ -1,0 +1,99 @@
+name: CI
+
+# A push to a branch that has a pull request open would start both triggers. Pushes are
+# watched on main only; every other branch is covered by its pull request.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+# A second push supersedes the first: the run for the earlier commit is cancelled rather
+# than left to finish and report on code nobody has any more.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  create-project:
+    name: Create a project, PHP 8.5
+    runs-on: ubuntu-latest
+
+    services:
+      database:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mysqli
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate the manifest
+        run: composer validate --strict
+
+      # The checkout stands in for Packagist: the same package, under the version the path
+      # repository is told to give it. Everything the project requires still comes from
+      # Packagist and WP Packages, at their latest versions, as for a real project.
+      - name: Create a project from the checkout
+        run: >-
+          composer create-project offsetwp/project-skeleton "$RUNNER_TEMP/project" dev-main
+          --no-interaction --no-progress
+          --repository='{"type": "path", "url": "${{ github.workspace }}", "options": {"symlink": false, "versions": {"offsetwp/project-skeleton": "dev-main"}}}'
+
+      - name: Check what the creation left
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          test -x bin/wp-cli
+          composer validate
+
+      # The commands the README gives. The defaults of .env.example reach the database of
+      # this job as they are: 127.0.0.1, root, root, wordpress.
+      - name: Write the environment
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          cp .env.example .env
+          php bin/wp-cli app salts generate --file=.env
+          test "$(grep -cE "^[A-Z_]+_(KEY|SALT)='.{64}'$" .env)" = 8
+
+      - name: Install WordPress
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          php bin/wp-cli core install --url=http://localhost --title=CI \
+            --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
+
+      # The mu-plugin boots the kernel on every request, wp-cli's included, with the bundles
+      # config/bundles.php lists: the hook bundle alone, until a theme brings Twig.
+      - name: Boot the kernel
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          bundles="$(php bin/wp-cli eval 'echo implode( ",", array_keys( app()->parameter( "kernel.bundles" ) ) );')"
+          test "$bundles" = 'HookBundle'
+
+      # A command of the project: a service registered on cli_init, through the hook bundle,
+      # under the namespace config/wp-cli.php registers first, which wp help describes.
+      - name: Run a command of the project
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          php bin/wp-cli app cache clear
+          php bin/wp-cli help | grep -Eq '^ +app +Manages the application'
+          php bin/wp-cli help app | grep -Eq '^ +cache +Manages the cache'
+          php bin/wp-cli help app | grep -Eq '^ +salts +Generates the keys'

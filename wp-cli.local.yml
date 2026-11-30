@@ -1,0 +1,18 @@
+# Global parameter defaults
+color: true
+path: public/wp
+require:
+    - config/wp-cli.php
+# Composer owns the core, the extensions and the configuration: these would work around
+# it. The database ones cannot be undone.
+disabled_commands:
+    - config create
+    - core download
+    - core update
+    - db drop
+    - db clean
+    - db reset
+    - plugin install
+    - plugin update
+    - theme install
+    - theme update

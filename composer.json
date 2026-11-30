@@ -1,0 +1,87 @@
+{
+  "name": "offsetwp/project-skeleton",
+  "description": "A WordPress project on the OffsetWP framework: core and extensions installed by Composer, configuration read from .env, and the kernel booted from a mu-plugin",
+  "type": "project",
+  "license": "MIT",
+  "keywords": [
+    "offsetwp",
+    "wordpress",
+    "skeleton",
+    "project",
+    "composer",
+    "wp-cli"
+  ],
+  "homepage": "https://offsetwp.github.io",
+  "authors": [
+    {
+      "name": "Jérôme Wohlschlegel",
+      "email": "jerome.wohlschlegel@gmail.com"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/offsetwp/project-skeleton/issues",
+    "source": "https://github.com/offsetwp/project-skeleton"
+  },
+  "require": {
+    "php": "^8.5",
+    "composer/installers": "^2.3",
+    "offsetwp/framework": "^1.1",
+    "offsetwp/hook-bundle": "^1.0",
+    "roots/wordpress": "^7.1",
+    "symfony/dotenv": "^8.1",
+    "symfony/filesystem": "^8.1"
+  },
+  "require-dev": {
+    "symfony/var-dumper": "^8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    }
+  },
+  "repositories": [
+    {
+      "name": "wp-packages",
+      "type": "composer",
+      "url": "https://repo.wp-packages.org",
+      "only": [
+        "wp-plugin/*",
+        "wp-theme/*"
+      ]
+    }
+  ],
+  "config": {
+    "allow-plugins": {
+      "composer/installers": true,
+      "roots/wordpress-core-installer": true
+    },
+    "optimize-autoloader": true,
+    "sort-packages": true
+  },
+  "extra": {
+    "wordpress-install-dir": "public/wp",
+    "installer-paths": {
+      "public/app/mu-plugins/{$name}/": [
+        "type:wordpress-muplugin"
+      ],
+      "public/app/plugins/{$name}/": [
+        "type:wordpress-plugin"
+      ],
+      "public/app/themes/{$name}/": [
+        "type:wordpress-theme"
+      ],
+      "public/app/{$name}/": [
+        "type:wordpress-dropin"
+      ]
+    }
+  },
+  "scripts": {
+    "post-create-project-cmd": [
+      "curl -fsSL --create-dirs -o bin/wp-cli https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar",
+      "chmod +x bin/wp-cli",
+      "@php bin/wp-cli cli version --allow-root"
+    ]
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
